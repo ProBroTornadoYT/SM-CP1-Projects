@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MYNOTEBOOK</title>
+  <style>
+    body {
+      background-color: #0d0d0d;
+      color: #00ff00;
+      font-family: 'Courier New', Courier, monospace;
+      padding: 20px;
+      margin: 0;
+    }
+    pre {
+      margin: 0 0 15px 0;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+    .line {
+      display: flex;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .prompt {
+      white-space: pre; /* Keeps your exact 8 spaces before the | */
+    }
+    input {
+      background: transparent;
+      border: none;
+      color: #00ff00;
+      font-family: inherit;
+      font-size: 16px;
+      outline: none;
+      flex: 1;
+      padding-left: 4px;
+    }
+  </style>
+</head>
+<body>
+
+<pre>
+_______ __   __ __   _  _____  _______ _______ ______   _____   _____  _     _
+
+|  |  |   \_/   | \  | |     |    |    |______ |_____] |     | |     | |____/ 
+|  |  |    |    |  \_| |_____|    |    |______ |_____] |_____| |_____| |    \_
+</pre>
+
+<div id="notebook"></div>
+
+<script>
+  const notebook = document.getElementById('notebook');
+
+  function addNewLine() {
+    const row = document.createElement('div');
+    row.className = 'line';
+    row.innerHTML = `<span class="prompt">        |</span><input type="text" autofocus>`;
+    
+    notebook.appendChild(row);
+    const input = row.querySelector('input');
+    input.focus();
+
+    // Mimics Python's while True loop when pressing Enter
+    input.addEventListener('keydown', function(event) {
+      if (event.key === 'Enter') {
+        input.disabled = true; // Locks the finished line
+        addNewLine();          // Creates the next "        |" prompt
+      }
+    });
+  }
+
+  // Start the first line
+  addNewLine();
+
+  // Keep focus on the active line if the user clicks anywhere on the screen
+  document.addEventListener('click', () => {
+    const activeInput = document.querySelector('input:not(:disabled)');
+    if (activeInput) activeInput.focus();
+  });
+</script>
+
+</body>
+</html>

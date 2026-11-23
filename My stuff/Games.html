@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>THE GAME HUB</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #0b0c10;
+            color: #e0e0e0;
+            font-family: "Courier New", Courier, monospace;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        #terminal {
+            width: 100%;
+            max-width: 850px;
+            background: #12141a;
+            border: 2px solid #2c3531;
+            border-radius: 8px;
+            padding: 20px;
+            min-height: 85vh;
+            box-shadow: 0 0 25px rgba(0, 255, 170, 0.1);
+            display: flex;
+            flex-direction: column;
+        }
+
+        #output {
+            white-space: pre-wrap;
+            line-height: 1.35;
+            font-size: 15px;
+            flex-grow: 1;
+            overflow-y: auto;
+            margin-bottom: 10px;
+        }
+
+        #input-row {
+            display: flex;
+            align-items: center;
+            border-top: 1px solid #222;
+            padding-top: 10px;
+        }
+
+        #prompt-label {
+            color: #00e5ff;
+            font-weight: bold;
+            margin-right: 8px;
+            white-space: pre-wrap;
+        }
+
+        #cmd-input {
+            background: transparent;
+            border: none;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 15px;
+            outline: none;
+            flex: 1;
+        }
+
+        /* ANSI Color Equivalents */
+        .red { color: #ff4d4d; }
+        .green { color: #00e676; }
+        .yellow { color: #ffea00; }
+        .blue { color: #448aff; }
+        .cyan { color: #00e5ff; }
+        .magenta { color: #e040fb; }
+        .white { color: #ffffff; }
+        .bold { font-weight: bold; }
+        .dim { opacity: 0.65; }
+        .italic { font-style: italic; }
+
+        /* Tic-Tac-Toe GUI (Replaces Tkinter) */
+        .ttt-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 70px);
+            gap: 5px;
+            margin: 12px 0;
+        }
+
+        .ttt-cell {
+            width: 70px;
+            height: 70px;
+            background: #1f2833;
+            border: 2px solid #45a29e;
+            color: #66fcf1;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: inherit;
+        }
+
+        .ttt-cell:hover {
+            background: #2c3a47;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="terminal">
+        <div id="output"></div>
+        <div id="input-row" style="display: none">
+            <span id="prompt-label"></span>
+            <input type="text" id="cmd-input" autocomplete="off" autofocus>
+        </div>
+    </div>
+
+    <script>
+        const out = document.getElementById('output');
+        const inputRow = document.getElementById('input-row');
+        const promptLabel = document.getElementById('prompt-label');
+        const cmdInput = document.getElementById('cmd-input');
+
+        let userName = 'Player';
+        let isAdmin = false;
+
+        // --- Terminal Helper Functions ---
+        function clearTerminal() {
+            out.innerHTML = '';
+        }
+
+        function print(text = '', ...classes) {
+            const span = document.createElement('span');
+            if (classes.length) span.className = classes.join(' ');
+            span.textContent = text + '\n';
+            out.appendChild(span);
+            window.scrollTo(0, document.body.scrollHeight);
+        }
+
+        function printBanner(title, color = 'blue') {
+            const border = '='.repeat(title.length + 12);
+            print(border, 'bold', color);
+            print(`  ${title}`, 'bold', color);
+            print(border, 'bold', color);
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function ask(promptText, useUserPrefix = true) {
+            return new Promise(resolve => {
+                const fullPrompt = useUserPrefix ? `${userName}, ${promptText}` : promptText;
+                promptLabel.textContent = fullPrompt;
+                inputRow.style.display = 'flex';
+                cmdInput.value = '';
+                cmdInput.focus();
+
+                function onKey(e) {
+                    if (e.key === 'Enter') {
+                        const val = cmdInput.value;
+                        cmdInput.removeEventListener('keydown', onKey);
+                        inputRow.style.display = 'none';
+                        print(`${fullPrompt}${val}`, 'cyan', 'bold');
+                        resolve(val);
+                    }
+                }
+                cmdInput.addEventListener('keydown', onKey);
+            });
+        }
+
+        document.addEventListener('click', () => {
+            if (inputRow.style.display !== 'none') cmdInput.focus();
+        });
+
+        const randInt = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+        // --- Main Game Hub Loop ---
+        async function runGameHub() {
+            clearTerminal();
+            const rawName = await ask('What is your username? ', false);
+            userName = rawName.trim() || 'Player';
+            isAdmin = (userName === 'Shree67');
+
+            let forcedNextGame = null;
+
+            while (true) {
+                printBanner('WELCOME TO THE GAME HUB', 'magenta');
+                print(`Welcome, ${userName}! Pick a game and let the fun begin!`, 'white', 'bold');
+                if (isAdmin) {
+                    print('ADMIN ACCESS ACTIVE: Type "admin" in number guessing to reveal the answer.', 'green', 'bold');
+                }
+
+                let game = forcedNextGame;
+                forcedNextGame = null;
+
+                if (!game) {
+                    const choices = "Choose 1 truth or dare, 2 love tester, 3 number guessing, 4 rock paper scissors, " +
+                        "5 madlib, 6 snake, 7 tic-tac-toe, 8 hangman, 9 pong, 10 flappy bird, " +
+                        "11 space invaders, 12 minesweeper, 13 space colony, 14 lottery gamble: ";
+                    game = (await ask(choices)).trim();
+                }
+
+                if (game === '1') await game1_TruthOrDare();
+                else if (game === '2') await game2_LoveTester();
+                else if (game === '3') await game3_NumberGuessing();
+                else if (game === '4') await game4_RPS();
+                else if (game === '5') await game5_Madlib();
+                else if (game === '6') await game6_Snake();
+                else if (game === '7') await game7_TicTacToe();
+                else if (game === '8') await game8_Hangman();
+                else if (game === '9') await game9_Pong();
+                else if (game === '10') await game10_FlappyBird();
+                else if (game === '11') await game11_SpaceInvaders();
+                else if (game === '12') await game12_Minesweeper();
+                else if (game === '13') await game13_SpaceColony();
+                else if (game === '14') await game14_Lottery();
+                else {
+                    print('Invalid game selection. Please choose 1 through 14.', 'red', 'bold');
+                    return;
+                }
+
+                const playAgain = (await ask('Play this game again? (yes/no): ')).trim().toLowerCase();
+                if (playAgain === 'yes' || playAgain === 'y') {
+                    forcedNextGame = game;
+                } else {
+                    const next = (await ask('Choose your next game (1-14), or Q to quit: ')).trim().toLowerCase();
+                    if (next === 'q') {
+                        print('Thanks for playing!', 'white', 'bold');
+                        return;
+                    }
+                    const validGames = Array.from({ length: 14 }, (_, i) => String(i + 1));
+                    if (!validGames.includes(next)) {
+                        print('Invalid game selection. Please choose 1 through 14.', 'red', 'bold');
+                        return;
+                    }
+                    forcedNextGame = next;
+                }
+            }
+        }
+
+        // 1. TRUTH OR DARE
+        async function game1_TruthOrDare() {
+            printBanner('TRUTH OR DARE', 'red');
+            print('LOADING...', 'dim', 'italic', 'yellow');
+            await sleep(600);
+            const answer = randInt(1, 2);
+            if (answer === 1) print('DARE!', 'red', 'bold');
+            else print('TRUTH!', 'green', 'bold');
+        }
+
+        // 2. LOVE TESTER
+        async function game2_LoveTester() {
+            const toTitle = s => s.replace(/\w\S*/g, t => t.charAt(0).toUpperCase() + t.substr(1).toLowerCase());
+            const p1 = toTitle((await ask('Type your first person: ')).trim());
+            const p2 = toTitle((await ask('Type your second person: ')).trim());
+            const love = randInt(70, 120);
+            print(`${userName}, looks like ${p1} loves ${p2} at about ${love}% love oooh`, 'cyan', 'bold');
+            if (love > 100) print(`Oh dayum ${love}% love is more than 100! that's a match made in heaven`, 'green', 'bold');
+            if (love === 120) print("120 percent!!!!!! that's THE MAX AMOUNT OF LOVE!!!!", 'yellow', 'bold');
+        }
+
+        // 3. NUMBER GUESSING
+        async function game3_NumberGuessing() {
+            const number = randInt(1, 100);
+            printBanner('NUMBER GUESSING', 'blue');
+            print("Guess the number in 20 tries. It's between 1 and 100.", 'white', 'bold');
+            let tries = 0,
+                maxTries = 20,
+                guess = null;
+
+            while (tries < maxTries) {
+                const guessText = (await ask('Choose your guess: ')).trim();
+                if (isAdmin && guessText.toLowerCase() === 'admin') {
+                    print(`Admin reveal: the number is ${number}.`, 'magenta', 'bold');
+                    continue;
+                }
+                guess = parseInt(guessText, 10);
+                if (isNaN(guess)) {
+                    print('Please enter a valid number!', 'red', 'bold');
+                    continue;
+                }
+                tries++;
+                if (guess > number) print('Too big!', 'yellow', 'bold');
+                else if (guess < number) print('TOO LOW!', 'yellow', 'bold');
+                else {
+                    print(`${userName}, you guessed right!`, 'green', 'bold');
+                    break;
+                }
+                print(`Tries remaining: ${maxTries - tries}`, 'cyan', 'bold');
+            }
+            if (guess !== number) print(`YOU LOSE! The number was ${number}`, 'red', 'bold');
+        }
+
+        // 4. IMPOSSIBLE ROCK PAPER SCISSORS
+        async function game4_RPS() {
+            printBanner('IMPOSSIBLE ROCK PAPER SCISSORS', 'yellow');
+            while (true) {
+                const play = (await ask('Choose one of these MAKE SURE YOU TYPE EXACTLY ( ROCK PAPER SCISSORS ): ')).trim().toUpperCase();
+                if (play === 'ROCK') print('Computer plays: PAPER\nComputer says: YOU SUCK IDIOT!', 'red', 'bold');
+                else if (play === 'PAPER') print('Computer plays: SCISSORS\nComputer says: YOU BAD BAD BAD VERY BAD AT GAME!', 'red', 'bold');
+                else if (play === 'SCISSORS') print('Computer plays: ROCK\nComputer says: HOW ARE YOU SO BAD GNG', 'red', 'bold');
+                else {
+                    print('Invalid input. Please type ROCK, PAPER, or SCISSORS.', 'red', 'bold');
+                    continue;
+                }
+                const again = (await ask('Play again? (yes/no): ')).trim().toLowerCase();
+                if (again !== 'yes') break;
+            }
+        }
+
+        // 5. MADLIB
+        async function game5_Madlib() {
+            printBanner('MADLIB GAME', 'blue');
+            const adj1 = (await ask('Enter an adjective: ')).trim();
+            const noun1 = (await ask('Enter a noun: ')).trim();
+            const verb1 = (await ask('Enter a verb: ')).trim();
+            const adj2 = (await ask('Enter another adjective: ')).trim();
+            const noun2 = (await ask('Enter another noun: ')).trim();
+            const animal = (await ask('Enter an animal: ')).trim();
+            const verb2 = (await ask('Enter another verb: ')).trim();
+
+            print("\nHERE'S YOUR STORY:\n", 'yellow', 'bold');
+            print(`Once upon a time, a ${adj1} ${noun1} decided to ${verb1} across the street. Suddenly, a ${adj2} ${noun2} jumped out and scared a ${animal}! The ${animal} started to ${verb2} uncontrollably. What a strange day it was!`, 'white', 'bold');
+        }
+
+        // 6. SNAKE (Real-time keyboard support)
+        async function game6_Snake() {
+            printBanner('SNAKE GAME', 'green');
+            print("Eat the food (○) to grow. Don't hit walls or yourself!", 'white', 'bold');
+            await sleep(800);
+            const WIDTH = 20,
+                HEIGHT = 10;
+            let snake = [
+                [Math.floor(WIDTH / 2), Math.floor(HEIGHT / 2)]
+            ];
+            let food = [Math.floor(WIDTH / 4), Math.floor(HEIGHT / 4)];
+            let dir = [1, 0],
+                nextDir = [1, 0];
+            let score = 0,
+                gameOver = false;
+            const boardEl = document.createElement('pre');
+            boardEl.style.lineHeight = '1.1';
+            boardEl.style.color = '#00e676';
+            out.appendChild(boardEl);
+
+            function onKey(e) {
+                const k = e.key.toUpperCase();
+                if ((k === 'W' || e.key === 'ArrowUp') && dir[1] !== 1) nextDir = [0, -1];
+                else if ((k === 'S' || e.key === 'ArrowDown') && dir[1] !== -1) nextDir = [0, 1];
+                else if ((k === 'A' || e.key === 'ArrowLeft') && dir[0] !== 1) nextDir = [-1, 0];
+                else if ((k === 'D' || e.key === 'ArrowRight') && dir[0] !== -1) nextDir = [1, 0];
+                else if (k === 'Q') gameOver = true;
+                if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+            }
+            window.addEventListener('keydown', onKey);
+
+            function draw() {
+                let txt = `SNAKE GAME - Score: ${score}\n`;
+                txt += '█'.repeat(WIDTH + 2) + '\n';
+                for (let y = 0; y < HEIGHT; y++) {
+                    let row = '█';
+                    for (let x = 0; x < WIDTH; x++) {
+                        if (snake.some(s => s[0] === x && s[1] === y)) row += '●';
+                        else if (food[0] === x && food[1] === y) row += '○';
+                        else row += ' ';
+                    }
+                    txt += row + '█\n';
+                }
+                txt += '█'.repeat(WIDTH + 2) + '\n';
+                txt += 'Use arrow keys or W/A/S/D (or Q to quit)';
+                boardEl.textContent = txt;
+            }
+            while (!gameOver) {
+                draw();
+                await sleep(200);
+                dir = nextDir;
+                const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
+                if (head[0] < 0 || head[0] >= WIDTH || head[1] < 0 || head[1] >= HEIGHT || snake.some(s => s[0] === head[0] && s[1] === head[1])) {
+                    gameOver = true;
+                    break;
+                }
+                snake.unshift(head);
+                if (head[0] === food[0] && head[1] === food[1]) {
+                    score += 10;
+                    food = [randInt(0, WIDTH - 1), randInt(0, HEIGHT - 1)];
+                } else {
+                    snake.pop();
+                }
+            }
+            window.removeEventListener('keydown', onKey);
+            draw();
+            print(`GAME OVER! Final Score: ${score}`, 'red', 'bold');
+        }
+
+        // 7. TIC-TAC-TOE (Interactive Grid + Unbeatable Minimax)
+        async function game7_TicTacToe() {
+            printBanner('TIC-TAC-TOE', 'cyan');
+            const modeInput = (await ask('Play against (1) computer or (2) another player? ')).trim();
+            const mode = modeInput === '1' ? 'computer' : '2player';
+            return new Promise(resolve => {
+                let board = Array(9).fill('');
+                let currentPlayer = 'X';
+                let gameOver = false;
+                const grid = document.createElement('div');
+                grid.className = 'ttt-grid';
+                const cells = [];
+                const lines = [
+                    [0, 1, 2],
+                    [3, 4, 5],
+                    [6, 7, 8],
+                    [0, 3, 6],
+                    [1, 4, 7],
+                    [2, 5, 8],
+                    [0, 4, 8],
+                    [2, 4, 6]
+                ];
+                const checkWin = (b, p) => lines.some(l => l.every(i => b[i] === p));
+
+                function minimax(b, depth, isMax) {
+                    if (checkWin(b, 'O')) return 10 - depth;
+                    if (checkWin(b, 'X')) return depth - 10;
+                    if (!b.includes('')) return 0;
+                    if (isMax) {
+                        let best = -Infinity;
+                        for (let i = 0; i < 9; i++) {
+                            if (b[i] === '') {
+                                b[i] = 'O';
+                                best = Math.max(best, minimax(b, depth + 1, false));
+                                b[i] = '';
+                            }
+                        }
+                        return best;
+                    } else {
+                        let best = Infinity;
+                        for (let i = 0; i < 9; i++) {
+                            if (b[i] === '') {
+                                b[i] = 'X';
+                                best = Math.min(best, minimax(b, depth + 1, true));
+                                b[i] = '';
+                            }
+                        }
+                        return best;
+                    }
+                }
+
+                function finish(msg, color) {
+                    gameOver = true;
+                    print(msg, color, 'bold');
+                    resolve();
+                }
+                for (let i = 0; i < 9; i++) {
+                    const btn = document.createElement('button');
+                    btn.className = 'ttt-cell';
+                    btn.onclick = () => {
+                        if (board[i] !== '' || gameOver) return;
+                        board[i] = currentPlayer;
+                        btn.textContent = currentPlayer;
+                        if (checkWin(board, currentPlayer)) {
+                            return finish(mode === 'computer' ? 'You won!' : `Player ${currentPlayer} won!`, 'green');
+                        }
+                        if (!board.includes('')) return finish("It's a tie!", 'yellow');
+                        if (mode === 'computer') {
+                            let bestScore = -Infinity,
+                                bestMove = null;
+                            for (let j = 0; j < 9; j++) {
+                                if (board[j] === '') {
+                                    board[j] = 'O';
+                                    let score = minimax(board, 0, false);
+                                    board[j] = '';
+                                    if (score > bestScore) {
+                                        bestScore = score;
+                                        bestMove = j;
+                                    }
+                                }
+                            }
+                            if (bestMove !== null) {
+                                board[bestMove] = 'O';
+                                cells[bestMove].textContent = 'O';
+                                if (checkWin(board, 'O')) return finish('Computer won!', 'red');
+                                if (!board.includes('')) return finish("It's a tie!", 'yellow');
+                            }
+                        } else {
+                            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+                        }
+                    };
+                    cells.push(btn);
+                    grid.appendChild(btn);
+                }
+                out.appendChild(grid);
+                window.scrollTo(0, document.body.scrollHeight);
+            });
+        }
+
+        // 8. HANGMAN
+        async function game8_Hangman() {
+            printBanner('HANGMAN', 'yellow');
+            const words = ['planet', 'galaxy', 'computer', 'python', 'colony', 'asteroid', 'rocket'];
+            const word = words[randInt(0, words.length - 1)];
+            const guessed = new Set(),
+                wrong = new Set();
+            let lives = 6;
+            while (lives > 0 && ![...word].every(l => guessed.has(l))) {
+                const shown = [...word].map(l => guessed.has(l) ? l : '_').join(' ');
+                const wrongStr = [...wrong].sort().join(', ') || 'none';
+                print(`Word: ${shown}  Wrong guesses: ${wrongStr}  Lives: ${lives}`, 'cyan', 'bold');
+                const guess = (await ask('Guess a letter: ')).trim().toLowerCase();
+                if (guess.length !== 1 || !/[a-z]/.test(guess)) print('Enter one letter.', 'red', 'bold');
+                else if (guessed.has(guess) || wrong.has(guess)) print('You already guessed that letter.', 'yellow', 'bold');
+                else if (word.includes(guess)) guessed.add(guess);
+                else {
+                    wrong.add(guess);
+                    lives--;
+                }
+            }
+            if ([...word].every(l => guessed.has(l))) print(`You win! The word was ${word}.`, 'green', 'bold');
+            else print(`Out of lives! The word was ${word}.`, 'red', 'bold');
+        }
+
+        // 9. PONG
+        async function game9_Pong() {
+            printBanner('PONG', 'cyan');
+            print('Move your paddle with W (up), S (down), or Enter (stay). First to 5 wins.', 'white', 'bold');
+            let height = 9,
+                ballY = 4,
+                ballX = 4,
+                dy = Math.random() < 0.5 ? -1 : 1,
+                dx = 1;
+            let player = 0,
+                computer = 0;
+            while (player < 5 && computer < 5) {
+                const move = (await ask('Your move [W/S/Enter]: ')).trim().toLowerCase();
+                const paddle = Math.max(1, Math.min(height - 2, Math.floor(height / 2) + (move === 's' ? 1 : 0) - (move === 'w' ? 1 : 0)));
+                ballX += dx;
+                ballY += dy;
+                if (ballY <= 0 || ballY >= height - 1) {
+                    dy *= -1;
+                    ballY += 2 * dy;
+                }
+                const compPaddle = Math.max(1, Math.min(height - 2, Math.random() < 0.7 ? ballY : Math.floor(height / 2)));
+                if (ballX >= 8) dx = -1;
+                else if (ballX <= 1) {
+                    if (Math.abs(ballY - paddle) <= 1) dx = 1;
+                    else {
+                        computer++;
+                        ballX = 4;
+                        ballY = 4;
+                        dx = 1;
+                        dy = Math.random() < 0.5 ? -1 : 1;
+                    }
+                }
+                if (ballX >= 8 && Math.abs(ballY - compPaddle) > 1) {
+                    player++;
+                    ballX = 4;
+                    ballY = 4;
+                    dx = -1;
+                    dy = Math.random() < 0.5 ? -1 : 1;
+                }
+                print(`Score: You ${player} | ${computer} Computer`, 'yellow', 'bold');
+                for (let y = 0; y < height; y++) {
+                    const left = Math.abs(y - paddle) <= 1 ? '|' : ' ';
+                    const right = Math.abs(y - compPaddle) <= 1 ? '|' : ' ';
+                    let mid = '';
+                    for (let x = 1; x < 9; x++) mid += (x === ballX && y === ballY) ? 'o' : ' ';
+                    print(left + mid + right);
+                }
+            }
+            print(player === 5 ? 'You win!' : 'Computer wins!', player === 5 ? 'green' : 'red', 'bold');
+        }
+
+        // 10. FLAPPY BIRD
+        async function game10_FlappyBird() {
+            printBanner('FLAPPY BIRD', 'yellow');
+            let height = 8,
+                bird = 4,
+                velocity = 0,
+                pipeX = 10,
+                gap = randInt(2, 5),
+                score = 0;
+            while (bird >= 0 && bird < height) {
+                print(`Height ${bird} | Pipe distance ${pipeX} | Score ${score}`, 'cyan', 'bold');
+                let line = '';
+                for (let y = 0; y < height; y++) {
+                    if (y === bird) line += 'B';
+                    else if (pipeX <= 0 && y !== gap && y !== gap + 1) line += '|';
+                    else line += '.';
+                }
+                print(line);
+                if ((await ask('Press Enter to flap, or type q to quit: ')).trim().toLowerCase() === 'q') break;
+                velocity = velocity > 1 ? -2 : velocity + 1;
+                bird += velocity;
+                pipeX -= 1;
+                if (pipeX < 0) {
+                    if (bird !== gap && bird !== gap + 1) break;
+                    score++;
+                    pipeX = 10;
+                    gap = randInt(2, 5);
+                }
+            }
+            print(`Game over! Score: ${score}`, (bird >= 0 && bird < height) ? 'green' : 'red', 'bold');
+        }
+
+        // 11. SPACE INVADERS
+        async function game11_SpaceInvaders() {
+            printBanner('SPACE INVADERS', 'magenta');
+            const width = 10;
+            let aliens = [];
+            for (let y = 0; y < 2; y++)
+                for (let x = 2; x < 8; x++) aliens.push([x, y]);
+            let ship = Math.floor(width / 2);
+            while (aliens.length > 0) {
+                print(`Aliens remaining: ${aliens.length}`, 'cyan', 'bold');
+                for (let y = 0; y < 5; y++) {
+                    let row = '';
+                    for (let x = 0; x < width; x++) {
+                        if (aliens.some(a => a[0] === x && a[1] === y)) row += 'A';
+                        else if (y === 4 && x === ship) row += '^';
+                        else row += '.';
+                    }
+                    print(row);
+                }
+                const action = (await ask('Move A/D, then press Enter to fire (Q quits): ')).trim().toLowerCase();
+                if (action === 'q') break;
+                if (action.includes('a')) ship = Math.max(0, ship - 1);
+                if (action.includes('d')) ship = Math.min(width - 1, ship + 1);
+                const targets = aliens.filter(a => a[0] === ship).sort((a, b) => a[1] - b[1]);
+                if (targets.length > 0) {
+                    const hit = targets[targets.length - 1];
+                    aliens = aliens.filter(a => !(a[0] === hit[0] && a[1] === hit[1]));
+                } else if (aliens.length > 0) {
+                    aliens = aliens.map(([x, y]) => [x, y + 1]);
+                    if (aliens.some(([, y]) => y >= 4)) break;
+                }
+            }
+            print(aliens.length === 0 ? 'You cleared the invasion!' : 'The invaders reached your ship!', aliens.length === 0 ? 'green' : 'red', 'bold');
+        }
+
+        // 12. MINESWEEPER
+        async function game12_Minesweeper() {
+            printBanner('MINESWEEPER', 'blue');
+            const size = 8,
+                mineCount = 10;
+            const mines = new Set();
+            while (mines.size < mineCount) mines.add(randInt(0, size * size - 1));
+            const revealed = new Set(),
+                flagged = new Set();
+
+            function neighbors(cell) {
+                const x = cell % size,
+                    y = Math.floor(cell / size),
+                    res = [];
+                for (let ny = Math.max(0, y - 1); ny < Math.min(size, y + 2); ny++) {
+                    for (let nx = Math.max(0, x - 1); nx < Math.min(size, x + 2); nx++) {
+                        if (nx !== x || ny !== y) res.push(ny * size + nx);
+                    }
+                }
+                return res;
+            }
+
+            function showBoard(showAll = false) {
+                print('   ' + Array.from({ length: size }, (_, i) => i).join(' '));
+                for (let y = 0; y < size; y++) {
+                    let row = [];
+                    for (let x = 0; x < size; x++) {
+                        const cell = y * size + x;
+                        if (flagged.has(cell)) row.push('F');
+                        else if (revealed.has(cell) || showAll) {
+                            if (mines.has(cell)) row.push('*');
+                            else {
+                                const count = neighbors(cell).filter(n => mines.has(n)).length;
+                                row.push(count > 0 ? String(count) : '.');
+                            }
+                        } else row.push('#');
+                    }
+                    print(String(y).padStart(2, ' ') + ' ' + row.join(' '));
+                }
+            }
+            let lost = false;
+            while (revealed.size < size * size - mineCount) {
+                showBoard();
+                const cmd = (await ask('Enter row col to reveal, or f row col to flag: ')).trim().split(/\s+/);
+                if (cmd.length === 3 && cmd[0].toLowerCase() === 'f') {
+                    const r = parseInt(cmd[1], 10),
+                        c = parseInt(cmd[2], 10);
+                    if (isNaN(r) || isNaN(c) || r < 0 || r >= size || c < 0 || c >= size) {
+                        print('Enter valid coordinates from 0 to 7.', 'red', 'bold');
+                        continue;
+                    }
+                    const cell = r * size + c;
+                    if (flagged.has(cell)) flagged.delete(cell);
+                    else flagged.add(cell);
+                    continue;
+                }
+                if (cmd.length !== 2) {
+                    print('Enter valid coordinates from 0 to 7.', 'red', 'bold');
+                    continue;
+                }
+                const y = parseInt(cmd[0], 10),
+                    x = parseInt(cmd[1], 10);
+                if (isNaN(x) || isNaN(y) || x < 0 || x >= size || y < 0 || y >= size) {
+                    print('Enter valid coordinates from 0 to 7.', 'red', 'bold');
+                    continue;
+                }
+                const cell = y * size + x;
+                if (flagged.has(cell) || revealed.has(cell)) continue;
+                if (mines.has(cell)) {
+                    lost = true;
+                    break;
+                }
+                const pending = [cell];
+                while (pending.length > 0) {
+                    const curr = pending.pop();
+                    if (revealed.has(curr) || mines.has(curr)) continue;
+                    revealed.add(curr);
+                    const neigh = neighbors(curr);
+                    if (!neigh.some(n => mines.has(n))) {
+                        neigh.forEach(n => {
+                            if (!revealed.has(n)) pending.push(n);
+                        });
+                    }
+                }
+            }
+            showBoard(lost);
+            print(lost ? 'Boom! Game over.' : 'You cleared the minefield!', lost ? 'red' : 'green', 'bold');
+        }
+
+        // 13. SPACE FLEET & COLONY MANAGER
+        async function game13_SpaceColony() {
+            printBanner('SPACE FLEET & COLONY MANAGER', 'green');
+            let minerals = 100,
+                energy = 100,
+                crew = 30,
+                credits = 100,
+                solar = 1,
+                turrets = 0,
+                day = 1;
+            while (crew > 0) {
+                print(`Day ${day} | Minerals ${minerals} | Energy ${energy} | Crew ${crew} | Credits ${credits} | Solar ${solar} | Turrets ${turrets}`, 'cyan', 'bold');
+                const events = ['quiet', 'flare', 'meteor', 'trade'];
+                const event = events[randInt(0, events.length - 1)];
+                if (event === 'flare') {
+                    print('Solar flare! Your energy grid is disrupted. Ration power: drills lose 50 minerals (if available), or life support costs 5 crew.', 'yellow', 'bold');
+                    const choice = (await ask('Choose drills or life support: ')).trim().toLowerCase();
+                    if (choice === 'life support') crew -= 5;
+                    else minerals = Math.max(0, minerals - 50);
+                } else if (event === 'meteor') {
+                    print('Meteor debris is approaching! Your turrets intercept some, but repairs cost 15 minerals.', 'yellow', 'bold');
+                    minerals = Math.max(0, minerals - 15);
+                } else if (event === 'trade') {
+                    print('A passing freighter offers a mineral shipment for 20 credits.', 'yellow', 'bold');
+                    const buy = (await ask('Buy it? (yes/no): ')).trim().toLowerCase();
+                    if ((buy === 'yes' || buy === 'y') && credits >= 20) {
+                        credits -= 20;
+                        minerals += 30;
+                    }
+                }
+                energy = Math.max(0, energy - 10);
+                crew = Math.max(0, crew - (energy === 0 ? 2 : 1));
+                credits += Math.max(1, solar);
+                while (true) {
+                    print('1) Upgrade solar array (30 minerals, 20 credits)  2) Mining expedition (5 crew)');
+                    print('3) Buy turret (25 minerals, 30 credits)  4) End day  5) Quit');
+                    if (isAdmin) print('6) Admin resource grant (+100 minerals, energy, credits; +10 crew)');
+                    const action = (await ask('Colony action: ')).trim();
+                    if (action === '1' && minerals >= 30 && credits >= 20) {
+                        minerals -= 30;
+                        credits -= 20;
+                        solar++;
+                        energy += 20;
+                    } else if (action === '2' && crew >= 5) {
+                        crew -= 5;
+                        minerals += randInt(20, 45);
+                        credits += randInt(5, 20);
+                        print('The expedition returned with resources.', 'green', 'bold');
+                    } else if (action === '3' && minerals >= 25 && credits >= 30) {
+                        minerals -= 25;
+                        credits -= 30;
+                        turrets++;
+                    } else if (action === '4') {
+                        break;
+                    } else if (action === '5') {
+                        crew = 0;
+                        break;
+                    } else if (action === '6' && isAdmin) {
+                        minerals += 100;
+                        energy = Math.min(100, energy + 100);
+                        crew += 10;
+                        credits += 100;
+                        print('Admin resource grant applied.', 'green', 'bold');
+                    } else {
+                        print('Not enough resources or invalid action.', 'red', 'bold');
+                    }
+                }
+                energy = Math.min(100, energy + solar * 10);
+                if (crew > 0) day++;
+            }
+            print(`Colony report: survived ${day - 1} days, built ${solar - 1} solar upgrades and ${turrets} turrets.`, 'green', 'bold');
+        }
+
+        // 14. LOTTERY GAMBLE
+        async function game14_Lottery() {
+            printBanner('LOTTERY GAMBLE', 'yellow');
+            let tokens = 100;
+            while (tokens > 0) {
+                let gamble = 0;
+                while (true) {
+                    const raw = await ask(`You have ${tokens} tokens.\nRules: Within 5 = 4x multiplier | Within 10 = 2x | Within 20 = 1x | Within 50 = lose half | Over 50 = lose all.\nChoose tokens to play: `, false);
+                    gamble = parseInt(raw, 10);
+                    if (isNaN(gamble) || gamble <= 0 || gamble > tokens) {
+                        print(`Invalid amount! Choose between 1 and ${tokens} tokens.`);
+                        continue;
+                    }
+                    break;
+                }
+                if (gamble === tokens) {
+                    const conf = (await ask('Are you sure you want to go all-in? (1 for yes / 2 for no): ', false)).trim();
+                    if (conf === '2') continue;
+                }
+                let choice = 0;
+                while (true) {
+                    const raw = await ask('Choose your lucky number (1-100): ', false);
+                    choice = parseInt(raw, 10);
+                    if (isNaN(choice) || choice < 1 || choice > 100) {
+                        print('Invalid selection! Choose a number between 1 and 100.');
+                        continue;
+                    }
+                    break;
+                }
+                const number = randInt(1, 100);
+                for (let jackpot = 1; jackpot < number; jackpot++) {
+                    print(String(jackpot));
+                    await sleep(35);
+                }
+                print(`JACKPOT! The winning number is... ${number}!`);
+                const distance = Math.abs(choice - number);
+                let multiplier = 0;
+                if (distance <= 5) multiplier = 4;
+                else if (distance <= 10) multiplier = 2;
+                else if (distance <= 20) multiplier = 1;
+                else if (distance <= 50) tokens -= Math.floor(gamble / 2);
+                else tokens -= gamble;
+                if (multiplier > 0) tokens += gamble * multiplier;
+                print(`Your pick: ${choice} | Winning number: ${number} | Off by: ${distance}`);
+                print(`Tokens remaining: ${tokens}\n`);
+                if (tokens <= 0) {
+                    print('You ran out of tokens! Game over.', 'red', 'bold');
+                    break;
+                }
+                const again = (await ask('Play lottery again? (yes/no): ', false)).trim().toLowerCase();
+                if (again !== 'yes' && again !== 'y') break;
+            }
+        }
+
+        runGameHub();
+    </script>
+</body>
+
+</html>

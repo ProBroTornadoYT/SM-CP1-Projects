@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Up by Shree</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #0b0c10;
+            color: #e0e0e0;
+            font-family: "Courier New", Courier, monospace;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1050px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            background: #12141a;
+            border: 2px solid #2c3531;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 0 20px rgba(0, 229, 255, 0.08);
+        }
+
+        header {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 2px solid #2c3531;
+            padding-bottom: 15px;
+            margin-bottom: 5px;
+        }
+
+        h1 {
+            color: #00e5ff;
+            font-size: 24px;
+            letter-spacing: 1px;
+        }
+
+        .badge {
+            padding: 5px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+        }
+
+        .badge-normal {
+            background: #1f2833;
+            color: #66fcf1;
+            border: 1px solid #45a29e;
+        }
+
+        .badge-7am {
+            background: #3d2c00;
+            color: #ffea00;
+            border: 1px solid #ffea00;
+        }
+
+        .toggle-btn {
+            background: #1f2833;
+            color: #e0e0e0;
+            border: 1px solid #45a29e;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+        }
+
+        .toggle-btn:hover {
+            background: #2c3a47;
+        }
+
+        /* Step Tracker */
+        .tracker {
+            background: #1a1d24;
+            border: 1px solid #2c3531;
+            border-radius: 6px;
+            padding: 12px 15px;
+            margin-bottom: 20px;
+        }
+
+        .tracker-title {
+            color: #ffea00;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .steps {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .step {
+            font-size: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            background: #0b0c10;
+            border: 1px solid #333;
+            color: #888;
+        }
+
+        .step.done {
+            border-color: #00e676;
+            color: #00e676;
+        }
+
+        .step.active {
+            border-color: #00e5ff;
+            color: #00e5ff;
+            font-weight: bold;
+        }
+
+        /* Menu Categories & Grid */
+        .category {
+            margin-bottom: 24px;
+        }
+
+        .category h2 {
+            color: #e040fb;
+            font-size: 17px;
+            margin-bottom: 12px;
+            border-bottom: 1px dashed #2c3531;
+            padding-bottom: 4px;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+            gap: 10px;
+        }
+
+        .item-card {
+            background: #1a1d24;
+            border: 1px solid #2c3531;
+            border-radius: 6px;
+            padding: 12px;
+            cursor: pointer;
+            transition: transform 0.1s, border-color 0.15s, background 0.15s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            text-align: left;
+            font-family: inherit;
+            color: inherit;
+        }
+
+        .item-card:hover {
+            border-color: #00e5ff;
+            background: #212630;
+            transform: translateY(-2px);
+        }
+
+        .item-card:active {
+            transform: translateY(0);
+        }
+
+        .item-name {
+            font-weight: bold;
+            font-size: 14px;
+            color: #ffffff;
+            margin-bottom: 6px;
+        }
+
+        .item-price {
+            color: #00e676;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* Receipt / Cart Panel */
+        .receipt-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            height: fit-content;
+            position: sticky;
+            top: 20px;
+        }
+
+        .receipt-header {
+            color: #00e5ff;
+            font-size: 18px;
+            font-weight: bold;
+            border-bottom: 1px solid #2c3531;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+
+        #cart-list {
+            list-style: none;
+            max-height: 280px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+        }
+
+        .cart-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px dotted #2c3531;
+            font-size: 13px;
+        }
+
+        .cart-item-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-item-tag {
+            font-size: 10px;
+            color: #888;
+        }
+
+        .remove-btn {
+            background: transparent;
+            border: 1px solid #ff4d4d;
+            color: #ff4d4d;
+            border-radius: 3px;
+            padding: 2px 6px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 11px;
+        }
+
+        .remove-btn:hover {
+            background: #ff4d4d;
+            color: #0b0c10;
+        }
+
+        .empty-msg {
+            color: #777;
+            font-style: italic;
+            font-size: 13px;
+            padding: 15px 0;
+            text-align: center;
+        }
+
+        .tip-section {
+            margin: 12px 0;
+            padding-top: 10px;
+            border-top: 1px solid #2c3531;
+        }
+
+        .tip-section label {
+            display: block;
+            font-size: 13px;
+            margin-bottom: 6px;
+            color: #ffea00;
+        }
+
+        .tip-buttons {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 8px;
+        }
+
+        .tip-preset {
+            flex: 1;
+            background: #1a1d24;
+            border: 1px solid #45a29e;
+            color: #66fcf1;
+            padding: 5px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 12px;
+        }
+
+        .tip-preset:hover {
+            background: #2c3a47;
+        }
+
+        #tip-input {
+            width: 100%;
+            background: #0b0c10;
+            border: 1px solid #45a29e;
+            color: #ffffff;
+            padding: 6px 8px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        .totals {
+            border-top: 1px solid #2c3531;
+            padding-top: 10px;
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        .total-row {
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .grand-total {
+            font-size: 17px;
+            font-weight: bold;
+            color: #00e676;
+            border-top: 1px dashed #45a29e;
+            margin-top: 6px;
+            padding-top: 6px;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 15px;
+        }
+
+        .btn-confirm {
+            background: #00e676;
+            color: #0b0c10;
+            border: none;
+            padding: 10px;
+            border-radius: 5px;
+            font-weight: bold;
+            font-family: inherit;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .btn-confirm:hover {
+            background: #00c853;
+        }
+
+        .btn-confirm:disabled {
+            background: #2c3531;
+            color: #666;
+            cursor: not-allowed;
+        }
+
+        .btn-cancel {
+            background: transparent;
+            color: #ff4d4d;
+            border: 1px solid #ff4d4d;
+            padding: 8px;
+            border-radius: 5px;
+            font-family: inherit;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .btn-cancel:hover {
+            background: rgba(255, 77, 77, 0.15);
+        }
+
+        #status-box {
+            margin-top: 12px;
+            padding: 10px;
+            border-radius: 5px;
+            font-size: 13px;
+            line-height: 1.4;
+            display: none;
+        }
+
+        .status-success {
+            background: rgba(0, 230, 118, 0.12);
+            border: 1px solid #00e676;
+            color: #00e676;
+        }
+
+        .status-cancel {
+            background: rgba(255, 77, 77, 0.12);
+            border: 1px solid #ff4d4d;
+            color: #ff8a80;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <header class="panel">
+            <div>
+                <h1>ORDER UP BY SHREE</h1>
+                <div style="font-size: 12px; color: #888; margin-top: 4px;">Click items to build your combo &amp; extras</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 10px;">
+                <span id="menu-badge" class="badge badge-normal">NORMAL MENU</span>
+                <button class="toggle-btn" id="toggle-7am-btn">Test 7:00 AM Menu ($7.00)</button>
+            </div>
+        </header>
+
+        <!-- Menu Column -->
+        <main class="panel">
+            <div class="tracker">
+                <div class="tracker-title" id="tracker-prompt">Required Combo Checklist:</div>
+                <div class="steps">
+                    <span class="step" id="step-drink">1. Drink (0/1)</span>
+                    <span class="step" id="step-main">2. Main Course (0/1)</span>
+                    <span class="step" id="step-side1">3. 1st Side (0/1)</span>
+                    <span class="step" id="step-side2">4. 2nd Side (0/1)</span>
+                    <span class="step" id="step-extra">5. Extras (Optional)</span>
+                </div>
+            </div>
+
+            <div id="menu-container"></div>
+        </main>
+
+        <!-- Order / Receipt Column -->
+        <aside class="panel receipt-panel">
+            <div>
+                <div class="receipt-header">YOUR ORDER</div>
+                <ul id="cart-list">
+                    <li class="empty-msg">Your tray is empty. Click items on the left!</li>
+                </ul>
+            </div>
+
+            <div>
+                <div class="tip-section">
+                    <label for="tip-input">Tip Amount ($ whole numbers):</label>
+                    <div class="tip-buttons">
+                        <button type="button" class="tip-preset" data-tip="0">$0</button>
+                        <button type="button" class="tip-preset" data-tip="2">$2</button>
+                        <button type="button" class="tip-preset" data-tip="5">$5</button>
+                        <button type="button" class="tip-preset" data-tip="10">$10</button>
+                    </div>
+                    <input type="number" id="tip-input" min="0" step="1" value="0">
+                </div>
+
+                <div class="totals">
+                    <div class="total-row">
+                        <span>Subtotal:</span>
+                        <span id="subtotal-val">$0.00</span>
+                    </div>
+                    <div class="total-row">
+                        <span>Tax (4%):</span>
+                        <span id="tax-val">$0.00</span>
+                    </div>
+                    <div class="total-row">
+                        <span>Tip:</span>
+                        <span id="tip-val">$0.00</span>
+                    </div>
+                    <div class="total-row grand-total">
+                        <span>TOTAL:</span>
+                        <span id="total-val">$0.00</span>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button id="confirm-btn" class="btn-confirm" disabled>CONFIRM ORDER</button>
+                    <button id="cancel-btn" class="btn-cancel">CANCEL ORDER</button>
+                </div>
+
+                <div id="status-box"></div>
+            </div>
+        </aside>
+    </div>
+
+    <script>
+        const normalMenu = {
+            burger: {
+                "Vegi Double": 6.67,
+                "Fry Potato Patty": 5.23,
+                "Chef's Special Vegetarian": 8.99,
+                "bread with cheese": 2.00
+            },
+            Drink: {
+                "Coke": 1.00,
+                "Juice": 10.00,
+                "Sprite": 1.00,
+                "'I HATE PEP*I!' poster": 5.00
+            },
+            burritoritos: {
+                "Veg Burrito": 2.99,
+                "Gravy Burrito": 2.99,
+                "Saucy Burrito": 2.99,
+                "Tortilla with cheese rolled": 1.99
+            },
+            sides: {
+                "Spicy Fries": 1.99,
+                "waffle Fries": 2.50,
+                "Simple Fries": 1.99,
+                "BIG Fries": 2.99,
+                "BIG Spicy Fries": 2.99,
+                "BIG Waffle Fries": 2.99,
+                "Potato Nuggets": 2.99,
+                "Apple Slices": 0.50,
+                "Ranch": 0.69,
+                "Garlic-Butter Ranch": 0.69,
+                "Tomato Sauce": 0.69
+            }
+        };
+
+        const special7AmMenu = {
+            burger: {
+                "Vegi Double": 7.00,
+                "Fry Potato Patty": 7.00,
+                "Chef's Special Vegetarian": 7.00,
+                "bread with cheese": 7.00
+            },
+            Drink: {
+                "Coke": 7.00,
+                "Juice": 7.00,
+                "Sprite": 7.00,
+                "'I HATE PEP*I!' poster": 7.00
+            },
+            burritoritos: {
+                "Veg Burrito": 7.00,
+                "Gravy Burrito": 7.00,
+                "Saucy Burrito": 7.00,
+                "Tortilla with cheese rolled": 7.00
+            },
+            sides: {
+                "Spicy Fries": 7.00,
+                "waffle Fries": 7.00,
+                "Simple Fries": 7.00,
+                "BIG Fries": 7.00,
+                "BIG Spicy Fries": 7.00,
+                "BIG Waffle Fries": 7.00,
+                "Potato Nuggets": 7.00,
+                "Apple Slices": 7.00,
+                "Ranch": 7.00,
+                "Garlic-Butter Ranch": 7.00,
+                "Tomato Sauce": 7.00
+            }
+        };
+
+        // Check actual clock for 7:00 AM
+        const now = new Date();
+        let is7AmMode = (now.getHours() === 7 && now.getMinutes() === 0);
+        let order = [];
+
+        const menuContainer = document.getElementById('menu-container');
+        const cartList = document.getElementById('cart-list');
+        const tipInput = document.getElementById('tip-input');
+        const confirmBtn = document.getElementById('confirm-btn');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const statusBox = document.getElementById('status-box');
+        const menuBadge = document.getElementById('menu-badge');
+        const toggle7AmBtn = document.getElementById('toggle-7am-btn');
+
+        function getActiveMenu() {
+            return is7AmMode ? special7AmMenu : normalMenu;
+        }
+
+        function renderMenu() {
+            const activeMenu = getActiveMenu();
+            menuBadge.textContent = is7AmMode ? "SPECIAL 7:00 AM MENU ($7.00)" : "NORMAL MENU";
+            menuBadge.className = is7AmMode ? "badge badge-7am" : "badge badge-normal";
+            toggle7AmBtn.textContent = is7AmMode ? "Switch to Normal Menu" : "Test 7:00 AM Menu ($7.00)";
+
+            menuContainer.innerHTML = '';
+
+            for (const [category, items] of Object.entries(activeMenu)) {
+                const section = document.createElement('div');
+                section.className = 'category';
+
+                const heading = document.createElement('h2');
+                heading.textContent = `_-_${category.toUpperCase()}_-_`;
+                section.appendChild(heading);
+
+                const grid = document.createElement('div');
+                grid.className = 'items-grid';
+
+                for (const [name, price] of Object.entries(items)) {
+                    const card = document.createElement('button');
+                    card.type = 'button';
+                    card.className = 'item-card';
+                    card.innerHTML = `
+                        <span class="item-name">${name}</span>
+                        <span class="item-price">$${price.toFixed(2)}</span>
+                    `;
+                    card.addEventListener('click', () => addItem(name, category));
+                    grid.appendChild(card);
+                }
+
+                section.appendChild(grid);
+                menuContainer.appendChild(section);
+            }
+        }
+
+        function addItem(name, category) {
+            statusBox.style.display = 'none';
+            order.push({ name, category });
+            updateUI();
+        }
+
+        function removeItem(index) {
+            order.splice(index, 1);
+            updateUI();
+        }
+
+        function updateTracker() {
+            const drinks = order.filter(i => i.category === 'Drink').length;
+            const mains = order.filter(i => i.category === 'burger' || i.category === 'burritoritos').length;
+            const sides = order.filter(i => i.category === 'sides').length;
+
+            const stepDrink = document.getElementById('step-drink');
+            const stepMain = document.getElementById('step-main');
+            const stepSide1 = document.getElementById('step-side1');
+            const stepSide2 = document.getElementById('step-side2');
+            const stepExtra = document.getElementById('step-extra');
+
+            stepDrink.textContent = `1. Drink (${Math.min(drinks, 1)}/1)`;
+            stepDrink.className = drinks >= 1 ? 'step done' : 'step active';
+
+            stepMain.textContent = `2. Main Course (${Math.min(mains, 1)}/1)`;
+            stepMain.className = mains >= 1 ? 'step done' : (drinks >= 1 ? 'step active' : 'step');
+
+            stepSide1.textContent = `3. 1st Side (${Math.min(sides, 1)}/1)`;
+            stepSide1.className = sides >= 1 ? 'step done' : (drinks >= 1 && mains >= 1 ? 'step active' : 'step');
+
+            stepSide2.textContent = `4. 2nd Side (${sides >= 2 ? 1 : 0}/1)`;
+            stepSide2.className = sides >= 2 ? 'step done' : (sides === 1 ? 'step active' : 'step');
+
+            const comboReady = drinks >= 1 && mains >= 1 && sides >= 2;
+            stepExtra.className = comboReady ? 'step active' : 'step';
+
+            confirmBtn.disabled = !comboReady;
+            confirmBtn.textContent = comboReady ? "CONFIRM ORDER" : "COMPLETE COMBO TO ORDER";
+        }
+
+        function updateUI() {
+            const activeMenu = getActiveMenu();
+            cartList.innerHTML = '';
+
+            if (order.length === 0) {
+                cartList.innerHTML = '<li class="empty-msg">Your tray is empty. Click items on the left!</li>';
+            } else {
+                order.forEach((item, index) => {
+                    const price = activeMenu[item.category][item.name];
+                    const li = document.createElement('li');
+                    li.className = 'cart-item';
+                    li.innerHTML = `
+                        <div class="cart-item-info">
+                            <span>${item.name} ($${price.toFixed(2)})</span>
+                            <span class="cart-item-tag">${item.category.toUpperCase()}</span>
+                        </div>
+                        <button type="button" class="remove-btn" data-index="${index}">X</button>
+                    `;
+                    li.querySelector('.remove-btn').addEventListener('click', () => removeItem(index));
+                    cartList.appendChild(li);
+                });
+            }
+
+            // Calculate totals
+            let subtotal = 0;
+            for (const item of order) {
+                subtotal += activeMenu[item.category][item.name];
+            }
+            const tax = subtotal * 0.04;
+            let tip = parseInt(tipInput.value, 10);
+            if (isNaN(tip) || tip < 0) tip = 0;
+
+            const grandTotal = subtotal + tax + tip;
+
+            document.getElementById('subtotal-val').textContent = `$${subtotal.toFixed(2)}`;
+            document.getElementById('tax-val').textContent = `$${tax.toFixed(2)}`;
+            document.getElementById('tip-val').textContent = `$${tip.toFixed(2)}`;
+            document.getElementById('total-val').textContent = `$${grandTotal.toFixed(2)}`;
+
+            updateTracker();
+        }
+
+        // Tip handlers
+        tipInput.addEventListener('input', updateUI);
+        document.querySelectorAll('.tip-preset').forEach(btn => {
+            btn.addEventListener('click', () => {
+                tipInput.value = btn.dataset.tip;
+                updateUI();
+            });
+        });
+
+        // Toggle 7:00 AM mode (also updates prices of items already in cart)
+        toggle7AmBtn.addEventListener('click', () => {
+            is7AmMode = !is7AmMode;
+            renderMenu();
+            updateUI();
+        });
+
+        // Confirm Order (No payment section)
+        confirmBtn.addEventListener('click', () => {
+            const cleanOrder = order.map(i => i.name).join(', ');
+            const totalText = document.getElementById('total-val').textContent;
+
+            statusBox.className = 'status-success';
+            statusBox.innerHTML = `
+                <strong>ORDER CONFIRMED!</strong><br>
+                Items: ${cleanOrder}<br>
+                Final Total: ${totalText}
+            `;
+            statusBox.style.display = 'block';
+        });
+
+        // Cancel Order (Preserving your custom cancel message)
+        cancelBtn.addEventListener('click', () => {
+            order = [];
+            tipInput.value = 0;
+            updateUI();
+
+            statusBox.className = 'status-cancel';
+            statusBox.textContent = "Order canceled. but you didn't have to do this you could have bought please just try again bro come'on you can do this please buy from us thats how we pay our rent";
+            statusBox.style.display = 'block';
+        });
+
+        // Initialize
+        renderMenu();
+        updateUI();
+    </script>
+</body>
+
+</html>

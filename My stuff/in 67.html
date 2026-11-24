@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Infinite Loop</title>
+</head>
+<body>
+  <!-- pre preserves the newlines (\n) just like a terminal -->
+  <pre id="output"></pre>
+
+  <script>
+    const output = document.getElementById("output");
+
+    // Runs every 100 milliseconds without freezing the browser
+    setInterval(() => {
+      output.textContent += "\n67\n67\n";
+      window.scrollTo(0, document.body.scrollHeight); // Auto-scrolls down
+    }, 100);
+  </script>
+</body>
+</html>

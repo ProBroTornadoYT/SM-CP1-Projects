@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SM 1 Escape Room</title>
+  <style>
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Consolas', 'Courier New', monospace;
+      padding: 25px;
+      margin: 0;
+      font-size: 16px;
+      line-height: 1.5;
+    }
+    pre {
+      font-family: 'Consolas', 'Courier New', monospace;
+      margin: 0 0 15px 0;
+      overflow-x: auto;
+      line-height: 1.15;
+    }
+    .line {
+      white-space: pre-wrap;
+      margin-bottom: 12px;
+    }
+    .input-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 15px;
+    }
+    input {
+      background: transparent;
+      border: none;
+      border-bottom: 2px solid #00ffff;
+      color: #ffffff;
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 16px;
+      width: 120px;
+      outline: none;
+      padding: 2px 4px;
+    }
+    button {
+      background-color: #222;
+      color: #00ffff;
+      border: 1px solid #00ffff;
+      font-family: 'Consolas', 'Courier New', monospace;
+      padding: 4px 12px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #00ffff;
+      color: #0a0a0a;
+    }
+  </style>
+</head>
+<body>
+
+<div id="console">
+  <pre style="color: #af00ff; font-weight: bold;">
+   _____ __                 ______          __           ___________ _________    ____  ______       ____  ____  ____  __  ___       ___ ____ 
+  / ___// /_  ________  ___/_  __/__  _____/ /_         / ____/ ___// ____/   |  / __ \/ ____/      / __ \/ __ \/ __ \/  |/  /      &lt;  // __ \ 
+  \__ \/ __ \/ ___/ _ \/ _ \/ / / _ \/ ___/ __ \       / __/  \__ \/ /   / /| | / /_/ / __/        / /_/ / / / / / / / /|_/ /       / // / / /
+ ___/ / / / / /  /  __/  __/ / /  __/ /__/ / / /      / /___ ___/ / /___/ ___ |/ ____/ /___       / _, _/ /_/ / /_/ / /  / /       / // /_/ / 
+/____/_/ /_/_/   \___/\___/_/  \___/\___/_/ /_/      /_____//____/\____/_/  |_/_/   /_____/      /_/ |_|\____/\____/_/  /_/       /_(_)____/  
+
+2026 version 1.0 2026-VER-1.0
+  </pre>
+
+  <div class="line" style="color: #ff3333;">OSIRIS HAS GONE ROGUE!!
+They all screamed at the top of their lungs as their once high tech laboratory is now in ruble as OSIRIS-Vr_99X steps from the ruble
+OSIRIS SCREANS IN A ROBOTIC VOICE
+'LETS TEST YOU EARTLINGS BRAIN!'
+That was all i heard as huge white walls surrounded us with a lever next to a keypad their was also a sign i notice below the keypad that said-
+'HAHAHA! YOU ARE NOW TRAPPED IN MY ESCAPE ROOM GUESS MY CODE IN 3 TRIES OR YOU ALL DIE!</div>
+</div>
+
+<script>
+  const consoleDiv = document.getElementById("console");
+  let turn = 1;
+
+  function printText(text, color, isBold = false, isPre = false) {
+    const el = document.createElement(isPre ? "pre" : "div");
+    if (!isPre) el.className = "line";
+    el.style.color = color;
+    if (isBold) el.style.fontWeight = "bold";
+    el.textContent = text;
+    consoleDiv.appendChild(el);
+    window.scrollTo(0, document.body.scrollHeight);
+  }
+
+  function askInput(promptText, color) {
+    const row = document.createElement("div");
+    row.className = "input-line";
+
+    const label = document.createElement("span");
+    label.style.color = color;
+    label.style.whiteSpace = "pre-wrap";
+    label.textContent = promptText;
+
+    const input = document.createElement("input");
+    input.type = "text";
+    input.autocomplete = "off";
+
+    const btn = document.createElement("button");
+    btn.textContent = "Submit";
+
+    row.appendChild(label);
+    row.appendChild(input);
+    row.appendChild(btn);
+    consoleDiv.appendChild(row);
+    input.focus();
+
+    function submit() {
+      const val = input.value.trim();
+      if (!val) return;
+      
+      // Lock the input just like Python console after pressing Enter
+      row.innerHTML = `<span style="color:${color}; white-space:pre-wrap;">${promptText} <strong style="color:#fff;">${val}</strong></span>`;
+      processGuess(val);
+    }
+
+    btn.addEventListener("click", submit);
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") submit();
+    });
+  }
+
+  function addRestartButton() {
+    const btn = document.createElement("button");
+    btn.textContent = "Play Again";
+    btn.style.marginTop = "15px";
+    btn.onclick = () => location.reload();
+    consoleDiv.appendChild(btn);
+  }
+
+  function processGuess(guess) {
+    if (turn === 1) {
+      if (guess === "2026") {
+        printText("HOW?! FIRST TRY!\nThe robot screamed but was cut of by a\nBANG!\nthe shotgun in professor Sadrick explained it all\nTHE ROBOT IS DEAD HUMANITY WINS!", "#33ff33");
+        addRestartButton();
+      } else {
+        turn = 2;
+        askInput("A LOUD BOOMING WALLS CAME THAT SHOOK THE ROOM!\nHAHA I KNEW YOU EARTHLINGS WERE USELESS AT LEAST YOU DONT KNOW THE CODE STARTS WITH 20 HAHA-- OH SHOOT...\nMAKE YOUR NEXT GUESS:", "#00ffff");
+      }
+    } else if (turn === 2) {
+      if (guess === "2026") {
+        printText("HOW?!\nThe robot screamed but was cut of by a\nBANG!\nthe shotgun in professor Sadrick explained it all\nTHE ROBOT IS DEAD HUMANITY WINS!", "#33ff33");
+        addRestartButton();
+      } else {
+        turn = 3;
+        askInput("A LOUD BOOMING WALLS CAME THAT SHOOK THE ROOM!\nHAHA I KNEW YOU EARTHLINGS WERE USELESS AT LEAST YOU DONT KNOW THE CODE IS THIS YEAR-- OH SHOOT...\nMAKE YOUR NEXT GUESS:", "#ff3333");
+      }
+    } else if (turn === 3) {
+      if (guess === "2026") {
+        printText("BREALY MADE IT YOU IDIOTS!\nThe robot screamed but was cut of by a\nBANG!\nthe shotgun in professor Sadrick explained it all\nTHE ROBOT IS DEAD HUMANITY WINS!", "#33ff33");
+      } else {
+        printText("I felt something drop in my stomach as our 3rd try beeped a read light\nBefore i could realize anything i knew i was dead!", "#ff3333", true);
+        printText(
+` _____   ___  ___  ___ _____   _____  _   _ ___________ _ 
+
+|  __ \\ / _ \\ |  \\/  ||  ___| |  _  || | | |  ___| ___ \\ |
+| |  \\// /_\\ \\| .  . || |__   | | | || | | | |__ | |_/ / |
+| | __ |  _  || |\\/| ||  __|  | | | || | | |  __||    /| |
+| |_\\ \\| | | || |  | || |___  \\ \\_/ /\\ \\_/ / |___| |\\ \\|_|
+ \\____/\\_| |_/\\_|  |_/\\____/   \\___/  \\___/\\____/\\_| \\_(_)`, "#ff3333", true, true);
+      }
+      addRestartButton();
+    }
+  }
+
+  // Start Turn 1
+  askInput("Choose your first guess:", "#00ffff");
+</script>
+
+</body>
+</html>
